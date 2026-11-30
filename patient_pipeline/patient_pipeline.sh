@@ -1,65 +1,62 @@
 #!/usr/bin/env bash
+# patient_pipeline.sh
 
-# Abbruch bei Fehlern
-set -e
+# Aufruf:
+    # ./patient_pipeline.sh -r 1                     # Modell mit Adapter, alle Pat.
+    # ./patient_pipeline.sh -r 1 --subset            
+    # ./patient_pipeline.sh -r 2 --base_model        # Modell ohne Adapter 
 
-# Standardwerte für Variablen
-RUN_ID="1"
+set -euo pipefail
+
+RUN_ID="2"
 BASE_DIR="/home/ukt.ad.local/kimastd1/Daten/patient_matching"
-PROMPT_TABLE="/home/ukt.ad.local/kimastd1/Daten/prompt_table_4.tsv" 
+PROMPT_TABLE="/home/ukt.ad.local/kimastd1/Daten/prompt_table_4.tsv"
+ADAPTER="/home/ukt.ad.local/kimastd1/llama31_adapter"
 SUBSET=""   # Optionen: "" = alle Pat.   /  "subset" = 100 Pat. 
 
-# CLI-Argumente parsen
 while [[ "$#" -gt 0 ]]; do
     case $1 in
         -r|--run_id) RUN_ID="$2"; shift ;;
         -b|--base_dir) BASE_DIR="$2"; shift ;;
         -p|--prompt_table) PROMPT_TABLE="$2"; shift ;;
+        --adapter) ADAPTER="$2"; shift ;;
+        --base_model) ADAPTER="" ;;
+        --subset) SUBSET="--subset" ;;
         -h|--help)
-            echo "Nutzung: ./patient_pipeline.sh [Optionen]"
-            echo "  -r, --run_id        Run-ID für die Ergebnisse"
+            echo "Nutzung: ./patient_pipeline.sh"
+            echo "  -r, --run_id        Run-ID"
             echo "  -b, --base_dir      Basisverzeichnis für Patientenordner"
-            echo "  -p, --prompt_table  Pfad zur Prompt-Tabelle"
-            echo "      --subset        Nur 100 Pat."
-            echo "  -h, --help          Zeigt diese Hilfe an"
-            exit 0
-            ;;
+            echo "  -p, --prompt_table  prompt_table Dateipfad"
+            echo "      --adapter PATH  Adapter"
+            echo "      --base_model    Ohne Adapter (nicht feingetuntes Modell)"
+            echo "      --subset        Nur 100 Patienten"
+            exit 0 ;;
         *) echo "Unbekannte Option: $1"; exit 1 ;;
     esac
     shift
 done
 
-echo " Start LLM Patient Pipeline (Run ID: $RUN_ID)"
+echo "Start Patienten pipeline (Run ID: $RUN_ID, Adapter: ${ADAPTER:-keiner})"
 
-# 1. Pass - matching
-    # python match_all_llm.py --use_prompt_table -r 1    -> benutzt eine zentrale Datei & run id 1 
-    # python match_all_llm.py -D "../../Daten/patient_mappings.tsv" -r 1    -> benutzt Rohdaten aus Pat Ordnern & run id 1
-python matching/match_all_llm.py  \
+# 1. Pass 
+python matching/match_all_llm.py \
     --base_dir "$BASE_DIR" \
     --table_file "$PROMPT_TABLE" \
     --use_prompt_table \
-    --run_id "$RUN_ID"
-   $SUBSET 
+    --adapter_path "$ADAPTER" \
+    --run_id "$RUN_ID" \
+    $SUBSET
 
-
-
-# Zwischenschritt
-    # python sort_and_summarize_all.py --kb cosmic oncokb llm -r 1         # gesamter Lauf für alle 3 Quellen, runID:1 
-    # python sort_and_summarize_all.py --kb llm -r 1 --subset              # gesamter Lauf nur für llm, runID:1 
-
+# Zwischenschritt -> sortieren/zusammenfassen
 python matching/sort_and_summarize_all.py \
     --base_dir "$BASE_DIR" \
     --kb llm \
     -r "$RUN_ID" \
     $SUBSET
 
-
-# 2. Pass - Reevaluierung / Validierung 
-
+# 2. Pass
 python llm_reevaluation/reevaluate_all.py \
     --run_id "$RUN_ID" \
     $SUBSET
-   
 
-
-echo " Pipeline beendet"
+echo "Pipeline beendet"
