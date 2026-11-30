@@ -20,7 +20,7 @@ Bachelorarbeit/
 | --- | --- | --- | --- |
 | 0 | `build_exon_ranges.py` | von Hand, einmalig `python build_exon_ranges.py` | `exon_ranges.tsv` |
 | 1 | `generate_training_data.py` (+ `resources.py, diseases.py  variants.py  knowledge_base.py  answers.py  patients.py`) | `training_pipeline.sh` | `train.jsonl`, `validation.jsonl`, `test.jsonl` |
-| 2 | `train.py` | `training_pipeline.sh` | LoRA-Adapter `llama31_adapter/` |
+| 2 | `train.py` | `training_pipeline.sh` | Adapter `llama31_adapter/` |
 | 3 | `evaluate_testset_neu.py` | `training_pipeline.sh` | Therapieempfehlung pro Bsp-Patient |
 | 4 | `test_metrices.py` (+ `kb_check.py`) | `training_pipeline.sh` | Kennzahlen, Tabelle, Diagramm |
 
@@ -55,7 +55,6 @@ Bachelorarbeit/
 
 * führt Schritt 1–3 aus
 * **Ruft auf:** `match_all_llm.py` → `sort_and_summarize_all.py` → `reevaluate_all.py`
-* `--base_model`: ohne Adapter, für Vergleich
 * `--subset`: nur 100 Patienten
 
 
