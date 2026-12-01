@@ -41,7 +41,9 @@ def main():
         model=args.model_path,
         enable_lora=True,
         tensor_parallel_size=1,
-        gpu_memory_utilization=0.9 
+        gpu_memory_utilization=0.9,
+        max_lora_rank=16,
+        max_model_len=16384
     )
 
     sampling_params = SamplingParams(

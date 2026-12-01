@@ -13,7 +13,7 @@ def ask_llm(llm, messages, sampling_params, adapter_path):
     output = llm.chat(
         messages=messages,
         sampling_params=sampling_params,
-        lora_request=LoRARequest("oncology_adapter", 1, adapter_path)
+        lora_request=LoRARequest("oncology_adapter", 1, adapter_path) if adapter_path else None
     )
     return output[0].outputs[0].text.strip()
 
@@ -48,37 +48,16 @@ def evaluate_patient(llm, sampling_params, base_dir, patient_dir, run_id, diseas
         treatments = row["treatment"]
         alterations = str(row["treatment_basis"])
         diseases = str(row["applicable_diseases"])
-    
-        disease_list = [d.strip() for d in diseases.split(", ")]
-        print("disease from tsv file: ", disease_list)
-
-        disease_list_valid = []
-        for disease in disease_list:
-            # Wenn der Wert in der tsv ein Oncotreecode ist 
-            if disease in disease_dict:
-                name = disease_dict.get(disease).get("name")
-                if name and not pd.isna(name):
-                    disease_list_valid.append(name)
-            else: 
-                # Wenn der Wert in der tsv der ausgeschriebene disease name ist 
-                found = False 
-                for k, v in disease_dict.items():
-                    if isinstance(v, dict) and v.get("name") and v.get("name").lower() == disease.lower():
-                        disease_list_valid.append(v.get("name"))
-                        found = True
-                        break 
-                if not found and disease:
-                    disease_list_valid.append(disease)
-
-
-        print(f"Gefundene Krankheiten: {disease_list_valid}")
+        disease_list = diseases.split(",")
+        print(disease_list)
+        disease_list_names = [disease_dict.get(disease).get("name") for disease in disease_list if disease in disease_dict.keys()]
+        disease_list_valid = [disease for disease in disease_list_names if not pd.isna(disease)]
         if len(disease_list_valid) == 0:
-            print("Achtung: keine valide disease gefunden, überspringe Zeile")
             continue
         else:
             diseases = ",".join(disease_list_valid)
-        
             
+
 
         # Prepare messages
         messages = [
@@ -143,7 +122,9 @@ def main():
         model=args.model_path,
         enable_lora=True,
         tensor_parallel_size=1,
-        gpu_memory_utilization=0.9 
+        gpu_memory_utilization=0.9,
+        max_lora_rank=16,
+        max_model_len=16384
     )
 
     sampling_params = SamplingParams(
