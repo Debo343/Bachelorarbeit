@@ -56,7 +56,9 @@ python matching/sort_and_summarize_all.py \
 
 # 2. Pass
 python llm_reevaluation/reevaluate_all.py \
+    --base_dir "$BASE_DIR" \
     --run_id "$RUN_ID" \
-    $SUBSET
+    --adapter_path "$ADAPTER" \
+    $SUBSET 
 
 echo "Pipeline beendet"
