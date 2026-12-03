@@ -11,7 +11,8 @@ Bachelorarbeit/
 └── patient_pipeline/           => Patientendurchlauf 
     ├── matching/                  1. Pass -> Modell erstellt pro Pat. Therapievorschläge
     ├── llm_reevaluation/          2. Pass -> Reevalaution der Ergebnisse aus dem 1. Pass durch das Modell
-    └── evaluate_llm/              Vergleich mit OncoKB/COSMIC, Berechnung von Precision &  Recall
+    ├── evaluate_llm/              Vergleich mit OncoKB/COSMIC, Berechnung von Precision &  Recall
+    └── visualization/             Abbildungen der Ergebnisse 
 ```
 
 ## Training - Ablauf 
@@ -25,7 +26,7 @@ Bachelorarbeit/
 | 4 | `test_metrices.py` (+ `kb_check.py`) | `training_pipeline.sh` | Kennzahlen, Tabelle, Diagramm |
 
 
-### Steuerung: `training_pipeline.sh`
+#### Steuerung: `training_pipeline.sh`
 
 * Führt Schritt 1–4 aus
 * **Ruft auf:** `generate_training_data.py` → `train.py` → `evaluate_testset_neu.py` → `test_metrices.py` (mit `--kb_check`)
@@ -63,4 +64,24 @@ Bachelorarbeit/
 * Führt Schritt 4–7 aus:
 * **Ruft auf:** `evaluate_llm.py` → `evaluate_failures_None.py` → `calculate_precision.py` → `calculate_recall.py`
 * `rerun_subsets.sh`: nur 100 Patienten
+
+
+
+## Visualisierung - Ablauf
+
+| Schritt | Skript | Wird aufgerufen von | Ergebnis |
+| --- | --- | --- | --- |
+| 1 | `evaluate_llm/calculate_percentages.py` | `visualization_pipeline.sh` | Venn-Diagramme: Treffer in OncoKB / COSMIC / beiden `venn_diagramm_percentages*` |
+| 2 | `visualization/suggestion_plots.py` | `visualization_pipeline.sh` | Patienten mit gültigen Vorschlägen je Krankheit `performance_*_combined_<run_id>.png` |
+| 3 | `visualization/oncokb_suggestion_plots.py` | `visualization_pipeline.sh` | FDA-Therapien je Krankheitstyp, LLM vs. OncoKB `fda_combined_stacked_<run_id>.png` |
+| 4 | `evaluate_llm/analyse_hallucinations.py` | `visualization_pipeline.sh` | Halluzinierte Varianten `hallucinated_variants_<run_id>.png` (MA Abb. 4.4) |
+| 5 | `evaluate_llm/analyse_failure_reasons_of_wildtypes.py` | `visualization_pipeline.sh` | Fehlergründe bei Wildtypen `wildtype_failure_reasons_<run_id>.png` |
+
+
+#### Steuerung: `visualization_pipeline.sh`
+
+* Führt Schritt 1–5 aus
+* `./visualization_pipeline.sh -r <run_id>`
+* **Ruft auf:** `calculate_percentages.py` → `suggestion_plots.py` → `oncokb_suggestion_plots.py` → `analyse_hallucinations.py` → `analyse_failure_reasons_of_wildtypes.py`
+* Alle plot werden in `Daten/plots/<run_id>/` gespeichert
 
