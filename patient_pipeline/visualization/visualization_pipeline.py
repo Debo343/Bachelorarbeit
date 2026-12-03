@@ -1,1 +1,0 @@
-# visualization_pipeline.sh
